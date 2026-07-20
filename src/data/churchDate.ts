@@ -49,6 +49,12 @@ export const clergyData: Clergy[] = [
 export const activitiesData: Activity[] = [
   { day: 'Sunday', events: [{ time: '7:30 am', name: 'Holy Communion Service' }, { time: '9:30 am', name: 'Worship Service' }] },
   { day: 'Saturday', events: [{ time: '4:00 pm', name: 'Girls Guild' }, { time: '5:00 pm', name: 'Choir Practice' }, { time: '7:00 pm', name: 'Band Practice' }] },
+  {
+    day: "Wednesday",
+    events: [
+      { name: "Bible Study", time: "6:00 PM" }, // You can adjust the exact time here!
+    ],
+  },
 ];
 
 export const calendarData: CalendarEvent[] = [
