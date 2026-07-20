@@ -32,9 +32,9 @@ export const clergyData: Clergy[] = [
   },
   { 
     id: 4, 
-    name: 'The Rev. Enema Joseph', 
+    name: 'The Rev. Samuel Odindu.', 
     role: 'Curate', 
-    phone: '08033076136', 
+    phone: '08035712404', 
     imageUrl: revChidinduPhoto 
   },
   { 
