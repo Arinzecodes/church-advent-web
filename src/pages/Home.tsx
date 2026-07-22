@@ -1,9 +1,7 @@
 import React, { useEffect, useState } from "react";
-// Change ./ to ../ for the images
 import churchLogo from "../assets/lagosdioceselogo.png";
 import heroBg from "../assets/churchbkg.jpg";
 
-// Make sure your components and data imports also use ../
 import ClergySlider from "../components/ClergySlider";
 import { activitiesData, clergyData } from "../data/churchDate";
 
@@ -34,12 +32,18 @@ export default function Home() {
   const [accounts, setAccounts] = useState<any[]>([]);
   const [businessesData, setBusinessesData] = useState<any[]>([]);
   const [bulletinUrl, setBulletinUrl] = useState<string | null>(null);
+  
+  // Membership States
+  const [membersData, setMembersData] = useState<any[]>([]);
+  const [currentMemberPage, setCurrentMemberPage] = useState(1);
+  const [searchQuery, setSearchQuery] = useState(""); // <-- New Search State
 
   // --- Prayer form state ---
   const [prayerName, setPrayerName] = useState("");
   const [prayerEmail, setPrayerEmail] = useState("");
   const [prayerRequest, setPrayerRequest] = useState("");
   const [isSubmittingPrayer, setIsSubmittingPrayer] = useState(false);
+
 
   useEffect(() => {
     const unsubNotices = onSnapshot(
@@ -51,7 +55,6 @@ export default function Home() {
       query(collection(db, "wordOfTheWeek"), orderBy("createdAt", "desc")),
       (snap) => {
         const data = snap.docs.map((d) => ({ id: d.id, ...d.data() }));
-        console.log("wordOfTheWeek snapshot:", data);
         setWords(data);
       },
       (error) => {
@@ -80,8 +83,11 @@ export default function Home() {
       (snap) => setBusinessesData(snap.docs.map((d) => ({ id: d.id, ...d.data() })))
     );
 
-    // Bulletin is a single doc, not a collection — fetch once (it updates rarely,
-    // so a one-time getDoc on mount is fine; switch to onSnapshot if you want it live)
+    const unsubMembers = onSnapshot(
+      query(collection(db, "members"), orderBy("createdAt", "desc")),
+      (snap) => setMembersData(snap.docs.map((d) => ({ id: d.id, ...d.data() })))
+    );
+
     (async () => {
       try {
         const snap = await getDoc(doc(db, "settings", "bulletin"));
@@ -92,12 +98,7 @@ export default function Home() {
     })();
 
     return () => {
-      unsubNotices();
-      unsubWords();
-      unsubCalendar();
-      unsubNeeds();
-      unsubAccounts();
-      unsubBusinesses();
+      unsubNotices(); unsubWords(); unsubCalendar(); unsubNeeds(); unsubAccounts(); unsubBusinesses(); unsubMembers();
     };
   }, []);
 
@@ -120,9 +121,7 @@ export default function Home() {
         request: prayerRequest,
         createdAt: serverTimestamp(),
       });
-      setPrayerName("");
-      setPrayerEmail("");
-      setPrayerRequest("");
+      setPrayerName(""); setPrayerEmail(""); setPrayerRequest("");
       toast.success("Prayer request sent securely.");
     } catch (err) {
       console.error(err);
@@ -131,8 +130,21 @@ export default function Home() {
     setIsSubmittingPrayer(false);
   };
 
-  // Most recent Word for the Week (falls back to the default verse if none posted yet)
   const latestWord = words[0];
+
+  // --- Filtering & Pagination Logic for Members ---
+  // 1. Filter the members array based on the search query
+  const filteredMembers = membersData.filter((member) => 
+    member.name.toLowerCase().includes(searchQuery.toLowerCase())
+  );
+
+  // 2. Paginate the *filtered* array
+  const indexOfLastMember = currentMemberPage * 10;
+  const indexOfFirstMember = indexOfLastMember - 10;
+  const currentMembers = filteredMembers.slice(indexOfFirstMember, indexOfLastMember);
+  const totalPages = Math.ceil(filteredMembers.length / 10);
+
+  const paginate = (pageNumber: number) => setCurrentMemberPage(pageNumber);
 
   return (
     <div className="min-h-screen bg-neutral-50 text-neutral-800 antialiased selection:bg-emerald-800 selection:text-white">
@@ -161,6 +173,7 @@ export default function Home() {
             <a href="#activities" className="text-neutral-600 hover:text-emerald-900 transition">Activities</a>
             <a href="#calendar" className="text-neutral-600 hover:text-emerald-900 transition">Calendar</a>
             <a href="#needs" className="text-neutral-600 hover:text-emerald-900 transition">Giving</a>
+            <a href="#membership" className="text-neutral-600 hover:text-emerald-900 transition">Membership</a>
             <a href="#prayer" className="text-neutral-600 hover:text-emerald-900 transition">Prayer</a>
           </div>
 
@@ -186,6 +199,7 @@ export default function Home() {
               <a href="#activities" onClick={() => setIsMobileMenuOpen(false)} className="block px-4 py-3 text-base font-medium text-neutral-700 hover:text-emerald-900 hover:bg-emerald-50 rounded-lg">Activities</a>
               <a href="#calendar" onClick={() => setIsMobileMenuOpen(false)} className="block px-4 py-3 text-base font-medium text-neutral-700 hover:text-emerald-900 hover:bg-emerald-50 rounded-lg">Calendar</a>
               <a href="#needs" onClick={() => setIsMobileMenuOpen(false)} className="block px-4 py-3 text-base font-medium text-neutral-700 hover:text-emerald-900 hover:bg-emerald-50 rounded-lg">Giving</a>
+              <a href="#membership" onClick={() => setIsMobileMenuOpen(false)} className="block px-4 py-3 text-base font-medium text-neutral-700 hover:text-emerald-900 hover:bg-emerald-50 rounded-lg">Membership</a>
               <a href="#prayer" onClick={() => setIsMobileMenuOpen(false)} className="block px-4 py-3 text-base font-medium text-neutral-700 hover:text-emerald-900 hover:bg-emerald-50 rounded-lg">Prayer</a>
             </div>
           </div>
@@ -240,7 +254,7 @@ export default function Home() {
       {/* Weekly Activities & Notices Grid */}
       <section id="activities" className="py-20 bg-neutral-100/60 border-t border-b border-neutral-200/50">
         <div className="max-w-7xl mx-auto px-6 grid grid-cols-1 lg:grid-cols-2 gap-12">
-          {/* Schedule (still static — no admin CRUD for this yet) */}
+          {/* Schedule */}
           <div className="space-y-6">
             <h2 className="text-2xl font-serif font-bold text-emerald-950 mb-6 flex items-center gap-3">
               <span className="w-2 h-6 bg-amber-500 rounded-full"></span> Weekly Activities
@@ -260,7 +274,7 @@ export default function Home() {
             ))}
           </div>
 
-          {/* Notices — now live from Firestore */}
+          {/* Notices */}
           <div className="space-y-6">
             <h2 className="text-2xl font-serif font-bold text-emerald-950 mb-6 flex items-center gap-3">
               <span className="w-2 h-6 bg-amber-500 rounded-full"></span> Important Notices
@@ -280,7 +294,7 @@ export default function Home() {
         </div>
       </section>
 
-      {/* Church Calendar Section — now live from Firestore */}
+      {/* Church Calendar Section */}
       <section id="calendar" className="py-20 bg-white">
         <div className="max-w-5xl mx-auto px-6">
           <h2 className="text-2xl font-serif font-bold text-center text-emerald-950 mb-12">
@@ -310,7 +324,7 @@ export default function Home() {
         </div>
       </section>
 
-      {/* Needs & Bank Accounts — now live from Firestore */}
+      {/* Needs & Bank Accounts */}
       <section id="needs" className="py-20 bg-gradient-to-br from-emerald-950 to-emerald-900 text-white">
         <div className="max-w-7xl mx-auto px-6 grid grid-cols-1 lg:grid-cols-2 gap-12 lg:gap-20">
           <div className="space-y-6">
@@ -357,7 +371,100 @@ export default function Home() {
         </div>
       </section>
 
-      {/* Advertised Businesses — now live from Firestore */}
+      {/* Church Membership Table */}
+      <section id="membership" className="py-20 bg-white border-b border-neutral-200">
+        <div className="max-w-5xl mx-auto px-6">
+          <div className="text-center mb-8">
+            <h2 className="text-3xl font-serif font-bold text-emerald-950">Church Membership</h2>
+            <p className="text-neutral-500 mt-2">Connecting and celebrating our parish family.</p>
+          </div>
+          
+          {/* Search Bar added here */}
+          <div className="flex justify-center mb-8">
+            <div className="relative w-full max-w-md">
+              <input
+                type="text"
+                placeholder="Search members by name..."
+                value={searchQuery}
+                onChange={(e) => {
+                  setSearchQuery(e.target.value);
+                  setCurrentMemberPage(1); // Reset pagination on new search
+                }}
+                className="w-full pl-10 pr-4 py-3 border border-neutral-200 bg-neutral-50 rounded-xl focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:bg-white transition-all shadow-sm"
+              />
+              <svg 
+                className="w-5 h-5 absolute left-3 top-1/2 transform -translate-y-1/2 text-neutral-400" 
+                fill="none" 
+                stroke="currentColor" 
+                viewBox="0 0 24 24"
+              >
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
+              </svg>
+            </div>
+          </div>
+          
+          <div className="overflow-x-auto rounded-xl border border-neutral-200 shadow-sm">
+            <table className="w-full text-left border-collapse">
+              <thead>
+                <tr className="bg-emerald-900 text-white text-sm font-semibold">
+                  <th className="p-4 w-1/2">Names</th>
+                  <th className="p-4 w-1/4">Birthday</th>
+                  <th className="p-4 w-1/4">Anniversary</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-neutral-200 text-sm">
+                {currentMembers.length === 0 && (
+                  <tr>
+                    <td colSpan={3} className="p-8 text-center text-neutral-500">
+                      {searchQuery ? "No members found matching your search." : "No members listed yet."}
+                    </td>
+                  </tr>
+                )}
+                {currentMembers.map((member) => (
+                  <tr key={member.id} className="hover:bg-neutral-50 transition-colors">
+                    <td className="p-4 font-bold text-emerald-800">{member.name}</td>
+                    <td className="p-4 text-neutral-700">{member.birthday || "-"}</td>
+                    <td className="p-4 text-neutral-700">{member.anniversary || "-"}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+
+          {/* Pagination Controls */}
+          {totalPages > 1 && (
+            <div className="flex justify-center mt-8 space-x-2">
+              <button
+                onClick={() => setCurrentMemberPage(prev => Math.max(prev - 1, 1))}
+                disabled={currentMemberPage === 1}
+                className="px-4 py-2 bg-neutral-100 text-neutral-600 font-medium rounded-lg disabled:opacity-50 hover:bg-neutral-200 transition"
+              >
+                Prev
+              </button>
+              {Array.from({ length: totalPages }, (_, i) => (
+                <button
+                  key={i + 1}
+                  onClick={() => paginate(i + 1)}
+                  className={`px-4 py-2 rounded-lg font-medium transition ${
+                    currentMemberPage === i + 1 ? 'bg-emerald-600 text-white shadow-sm' : 'bg-neutral-100 text-neutral-600 hover:bg-neutral-200'
+                  }`}
+                >
+                  {i + 1}
+                </button>
+              ))}
+              <button
+                onClick={() => setCurrentMemberPage(prev => Math.min(prev + 1, totalPages))}
+                disabled={currentMemberPage === totalPages}
+                className="px-4 py-2 bg-neutral-100 text-neutral-600 font-medium rounded-lg disabled:opacity-50 hover:bg-neutral-200 transition"
+              >
+                Next
+              </button>
+            </div>
+          )}
+        </div>
+      </section>
+
+      {/* Advertised Businesses */}
       <section className="py-20 bg-neutral-100 border-b border-neutral-200">
         <div className="max-w-7xl mx-auto px-6">
           <div className="text-center mb-10">
@@ -367,7 +474,6 @@ export default function Home() {
             </p>
           </div>
           
-          {/* Switched to Flexbox for auto-centering */}
           <div className="flex flex-wrap justify-center gap-6">
             {businessesData.length === 0 && (
               <p className="w-full text-center text-neutral-500 text-sm">No adverts posted yet.</p>
@@ -375,7 +481,6 @@ export default function Home() {
             {businessesData.map((b) => (
               <div 
                 key={b.id} 
-                // Added responsive width classes here to replace the grid sizing
                 className="w-full sm:w-60 md:w-56 lg:w-60 bg-white rounded-xl shadow-sm border border-neutral-200/70 overflow-hidden hover:shadow-md transition-shadow group flex flex-col"
               >
                 <img
@@ -395,7 +500,7 @@ export default function Home() {
         </div>
       </section>
 
-      {/* Prayer Points Form — now writes to Firestore */}
+      {/* Prayer Points Form */}
       <section id="prayer" className="py-20 bg-emerald-950 text-emerald-50 border-t-4 border-amber-500">
         <div className="max-w-3xl mx-auto px-6 text-center">
           <h2 className="text-3xl font-serif font-bold text-white mb-4">Submit a Prayer Request</h2>

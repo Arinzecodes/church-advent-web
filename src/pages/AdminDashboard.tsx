@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 
-// --- Firebase Imports (Storage Removed!) ---
+// --- Firebase Imports ---
 import { signInWithEmailAndPassword, signOut, onAuthStateChanged } from 'firebase/auth';
 import { collection, addDoc, onSnapshot, deleteDoc, doc, query, orderBy, serverTimestamp, setDoc } from 'firebase/firestore';
 import { auth, db } from '../firebase';
@@ -27,6 +27,7 @@ export default function AdminDashboard() {
   const [needs, setNeeds] = useState<any[]>([]);
   const [accounts, setAccounts] = useState<any[]>([]);
   const [businesses, setBusinesses] = useState<any[]>([]);
+  const [members, setMembers] = useState<any[]>([]);
 
   // --- Form Input States ---
   const [noticeTitle, setNoticeTitle] = useState('');
@@ -44,6 +45,11 @@ export default function AdminDashboard() {
   const [bizContact, setBizContact] = useState('');
   const [bizFile, setBizFile] = useState<File | null>(null);
   const [bulletinFile, setBulletinFile] = useState<File | null>(null);
+  
+  // Member Form States
+  const [memberName, setMemberName] = useState('');
+  const [memberDob, setMemberDob] = useState('');
+  const [memberAnniversary, setMemberAnniversary] = useState('');
 
   // --- Firebase Listeners ---
   useEffect(() => {
@@ -66,9 +72,10 @@ export default function AdminDashboard() {
     const unsubNeeds = onSnapshot(query(collection(db, 'needs'), orderBy('createdAt', 'desc')), snap => setNeeds(snap.docs.map(d => ({ id: d.id, ...d.data() }))));
     const unsubAcc = onSnapshot(query(collection(db, 'accounts'), orderBy('createdAt', 'asc')), snap => setAccounts(snap.docs.map(d => ({ id: d.id, ...d.data() }))));
     const unsubBiz = onSnapshot(query(collection(db, 'adverts'), orderBy('createdAt', 'desc')), snap => setBusinesses(snap.docs.map(d => ({ id: d.id, ...d.data() }))));
+    const unsubMembers = onSnapshot(query(collection(db, 'members'), orderBy('createdAt', 'desc')), snap => setMembers(snap.docs.map(d => ({ id: d.id, ...d.data() }))));
 
     return () => {
-      unsubscribeAuth(); unsubNotices(); unsubPrayers(); unsubWords(); unsubCal(); unsubNeeds(); unsubAcc(); unsubBiz();
+      unsubscribeAuth(); unsubNotices(); unsubPrayers(); unsubWords(); unsubCal(); unsubNeeds(); unsubAcc(); unsubBiz(); unsubMembers();
     };
   }, []);
 
@@ -90,8 +97,8 @@ export default function AdminDashboard() {
   };
 
   // --- Cloudinary Upload Functions ---
-  const CLOUDINARY_CLOUD_NAME = 'vbhdgacb'; // <--- PASTE YOUR CLOUD NAME HERE
-  const CLOUDINARY_UPLOAD_PRESET = 'cota_uploads'; // <--- PASTE YOUR UPLOAD PRESET HERE
+  const CLOUDINARY_CLOUD_NAME = 'vbhdgacb'; 
+  const CLOUDINARY_UPLOAD_PRESET = 'cota_uploads'; 
 
   const handleUploadAdvert = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -110,7 +117,6 @@ export default function AdminDashboard() {
       const data = await res.json();
 
       if (data.secure_url) {
-        // Save the Cloudinary URL and contact info to our Firebase database
         await addDoc(collection(db, 'adverts'), { name: bizName, contact: bizContact, imageUrl: data.secure_url, createdAt: serverTimestamp() });
         setBizName(''); setBizContact(''); setBizFile(null);
         toast.success('Advert uploaded successfully!');
@@ -157,7 +163,6 @@ export default function AdminDashboard() {
 
   const handleAddWord = async (e: React.FormEvent) => {
     e.preventDefault();
-    // Enforce a single active Word of the Week — must delete the existing one first
     if (words.length > 0) {
       toast.error('A Word of the Week is already posted. Delete it before posting a new one.');
       return;
@@ -189,6 +194,11 @@ export default function AdminDashboard() {
     setAccType(''); setAccBank(''); setAccName(''); setAccNum(''); toast.success('Bank account added!');
   };
 
+  const handleAddMember = async (e: React.FormEvent) => {
+    e.preventDefault();
+    await addDoc(collection(db, 'members'), { name: memberName, birthday: memberDob, anniversary: memberAnniversary, createdAt: serverTimestamp() });
+    setMemberName(''); setMemberDob(''); setMemberAnniversary(''); toast.success('Church Member added!');
+  };
 
   // --- Screens ---
   if (isCheckingAuth) return <div className="min-h-screen bg-neutral-100 flex items-center justify-center font-bold text-emerald-900">Loading Secure Portal...</div>;
@@ -227,6 +237,7 @@ export default function AdminDashboard() {
     { id: 'calendar', label: 'Church Calendar' },
     { id: 'needs', label: 'Church Needs' },
     { id: 'accounts', label: 'Bank Accounts' },
+    { id: 'members', label: 'Church Membership' },
     { id: 'businesses', label: 'Parishioner Adverts' },
     { id: 'bulletin', label: 'Upload Bulletin' },
   ];
@@ -259,55 +270,55 @@ export default function AdminDashboard() {
         
         {/* Word for the Week */}
         {activeTab === 'word' && (
-  <div className="max-w-4xl mx-auto space-y-6">
-    <header>
-      <h2 className="text-2xl md:text-3xl font-bold text-emerald-950">Word for the Week</h2>
-      <p className="text-neutral-500">Post the weekly spiritual message for the congregation. Only one can be active at a time.</p>
-    </header>
-    <div className="bg-white p-6 rounded-2xl shadow-sm border border-neutral-200">
+          <div className="max-w-4xl mx-auto space-y-6">
+            <header>
+              <h2 className="text-2xl md:text-3xl font-bold text-emerald-950">Word for the Week</h2>
+              <p className="text-neutral-500">Post the weekly spiritual message for the congregation. Only one can be active at a time.</p>
+            </header>
+            <div className="bg-white p-6 rounded-2xl shadow-sm border border-neutral-200">
 
-      {words.length > 0 ? (
-        <div className="mb-8 border-b border-neutral-100 pb-8">
-          <div className="p-4 bg-amber-50 border border-amber-200 rounded-lg text-amber-800 text-sm font-medium mb-4">
-            A Word of the Week is already active. Delete it below before posting a new one.
-          </div>
-        </div>
-      ) : (
-        <form className="flex flex-col gap-4 mb-8 border-b border-neutral-100 pb-8" onSubmit={handleAddWord}>
-          <input 
-            type="text" 
-            value={wordTitle} 
-            onChange={(e) => setWordTitle(e.target.value)} 
-            placeholder="Bible Verse (e.g., Philippians 4:6-7)" 
-            className="w-full px-4 py-2 border rounded-lg" 
-            required 
-          />
-          <textarea 
-            value={wordContent} 
-            onChange={(e) => setWordContent(e.target.value)} 
-            placeholder="Enter your message here..." 
-            rows={5} 
-            className="w-full px-4 py-2 border rounded-lg" 
-            required
-          ></textarea>
-          <button type="submit" className="self-end bg-emerald-600 hover:bg-emerald-700 text-white px-6 py-2 rounded-lg font-medium">Post Message</button>
-        </form>
-      )}
+              {words.length > 0 ? (
+                <div className="mb-8 border-b border-neutral-100 pb-8">
+                  <div className="p-4 bg-amber-50 border border-amber-200 rounded-lg text-amber-800 text-sm font-medium mb-4">
+                    A Word of the Week is already active. Delete it below before posting a new one.
+                  </div>
+                </div>
+              ) : (
+                <form className="flex flex-col gap-4 mb-8 border-b border-neutral-100 pb-8" onSubmit={handleAddWord}>
+                  <input 
+                    type="text" 
+                    value={wordTitle} 
+                    onChange={(e) => setWordTitle(e.target.value)} 
+                    placeholder="Bible Verse (e.g., Philippians 4:6-7)" 
+                    className="w-full px-4 py-2 border rounded-lg" 
+                    required 
+                  />
+                  <textarea 
+                    value={wordContent} 
+                    onChange={(e) => setWordContent(e.target.value)} 
+                    placeholder="Enter your message here..." 
+                    rows={5} 
+                    className="w-full px-4 py-2 border rounded-lg" 
+                    required
+                  ></textarea>
+                  <button type="submit" className="self-end bg-emerald-600 hover:bg-emerald-700 text-white px-6 py-2 rounded-lg font-medium">Post Message</button>
+                </form>
+              )}
 
-      <div className="space-y-4">
-        {words.map(word => (
-          <div key={word.id} className="p-4 bg-neutral-50 rounded-lg border border-neutral-200">
-            <div className="flex justify-between items-start mb-2">
-              <h4 className="font-bold text-emerald-900 italic">"{word.title}"</h4>
-              <button onClick={() => handleDeleteDoc('wordOfTheWeek', word.id, 'Word')} className="text-red-500 hover:text-red-700 font-medium text-sm">Delete</button>
+              <div className="space-y-4">
+                {words.map(word => (
+                  <div key={word.id} className="p-4 bg-neutral-50 rounded-lg border border-neutral-200">
+                    <div className="flex justify-between items-start mb-2">
+                      <h4 className="font-bold text-emerald-900 italic">"{word.title}"</h4>
+                      <button onClick={() => handleDeleteDoc('wordOfTheWeek', word.id, 'Word')} className="text-red-500 hover:text-red-700 font-medium text-sm">Delete</button>
+                    </div>
+                    <p className="text-sm text-neutral-600 whitespace-pre-wrap">{word.content}</p>
+                  </div>
+                ))}
+              </div>
             </div>
-            <p className="text-sm text-neutral-600 whitespace-pre-wrap">{word.content}</p>
           </div>
-        ))}
-      </div>
-    </div>
-  </div>
-)}
+        )}
 
         {/* Notices */}
         {activeTab === 'notices' && (
@@ -409,6 +420,39 @@ export default function AdminDashboard() {
                   </div>
                 ))}
               </div>
+            </div>
+          </div>
+        )}
+
+        {/* Members */}
+        {activeTab === 'members' && (
+          <div className="max-w-4xl mx-auto space-y-6">
+            <header><h2 className="text-2xl md:text-3xl font-bold text-emerald-950">Church Membership</h2></header>
+            <div className="bg-white p-6 rounded-2xl shadow-sm border border-neutral-200">
+              <form className="grid grid-cols-1 md:grid-cols-3 gap-4 mb-8 border-b border-neutral-100 pb-8" onSubmit={handleAddMember}>
+                <input type="text" value={memberName} onChange={(e) => setMemberName(e.target.value)} placeholder="Member Name(s)" className="px-4 py-2 border rounded-lg" required />
+                <input type="text" value={memberDob} onChange={(e) => setMemberDob(e.target.value)} placeholder="Birthday (e.g. March 15)" className="px-4 py-2 border rounded-lg" />
+                <input type="text" value={memberAnniversary} onChange={(e) => setMemberAnniversary(e.target.value)} placeholder="Anniversary (e.g. June 20)" className="px-4 py-2 border rounded-lg" />
+                <button type="submit" className="md:col-span-3 bg-emerald-600 text-white px-6 py-2 rounded-lg font-medium">Add Member</button>
+              </form>
+              <table className="w-full text-left"><tbody className="divide-y text-sm">
+                <tr className="text-emerald-900 font-semibold text-sm">
+                  <th className="pb-3 pl-3">Name</th>
+                  <th className="pb-3 pl-3">Birthday</th>
+                  <th className="pb-3 pl-3">Anniversary</th>
+                  <th className="pb-3 pr-3 text-right">Action</th>
+                </tr>
+                {members.map((m) => (
+                  <tr key={m.id} className="hover:bg-neutral-50">
+                    <td className="p-3 font-bold text-emerald-800">{m.name}</td>
+                    <td className="p-3 text-neutral-700">{m.birthday || '-'}</td>
+                    <td className="p-3 text-neutral-700">{m.anniversary || '-'}</td>
+                    <td className="p-3 text-right">
+                      <button onClick={() => handleDeleteDoc('members', m.id, 'Member')} className="text-red-500 font-medium">Remove</button>
+                    </td>
+                  </tr>
+                ))}
+              </tbody></table>
             </div>
           </div>
         )}

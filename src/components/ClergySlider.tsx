@@ -1,7 +1,6 @@
 import { useState, useEffect } from 'react';
 import type { Clergy } from '../types';
 
-
 interface ClergySliderProps {
   clergy: Clergy[];
 }
@@ -30,11 +29,14 @@ export default function ClergySlider({ clergy }: ClergySliderProps) {
         <h2 className="text-3xl font-serif font-bold text-emerald-950 mb-2">Our Leadership</h2>
         <p className="text-emerald-700 font-medium mb-12 italic">Diocese of Lagos (Anglican Communion)</p>
         
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8 justify-items-center">
+        {/* We use flex and md:grid here so that we only show the 1st sliding item on Mobile, but all 3 on Desktop */}
+        <div className="flex flex-col md:grid md:grid-cols-2 lg:grid-cols-3 gap-8 justify-items-center">
           {visibleClergy.map((person, idx) => (
             <div 
               key={`${person.id}-${idx}`} 
-              className="bg-emerald-900/5 rounded-2xl p-6 md:p-8 border border-emerald-900/10 w-full max-w-sm transition-all duration-500 transform shadow-sm hover:-translate-y-1 hover:shadow-md"
+              className={`bg-emerald-900/5 rounded-2xl p-6 md:p-8 border border-emerald-900/10 w-full max-w-sm transition-all duration-500 transform shadow-sm hover:-translate-y-1 hover:shadow-md ${
+                idx !== 0 ? 'hidden md:block' : 'block'
+              }`}
             >
               <div className="w-40 h-40 mx-auto rounded-full overflow-hidden border-4 border-emerald-800 shadow-md mb-6">
                 <img src={person.imageUrl} alt={person.name} className="w-full h-full object-cover" />
