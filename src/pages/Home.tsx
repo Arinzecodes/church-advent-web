@@ -433,7 +433,7 @@ export default function Home() {
 
           {/* Pagination Controls */}
           {totalPages > 1 && (
-            <div className="flex justify-center mt-8 space-x-2">
+            <div className="flex justify-center mt-8 space-x-4 items-center">
               <button
                 onClick={() => setCurrentMemberPage(prev => Math.max(prev - 1, 1))}
                 disabled={currentMemberPage === 1}
@@ -441,17 +441,11 @@ export default function Home() {
               >
                 Prev
               </button>
-              {Array.from({ length: totalPages }, (_, i) => (
-                <button
-                  key={i + 1}
-                  onClick={() => paginate(i + 1)}
-                  className={`px-4 py-2 rounded-lg font-medium transition ${
-                    currentMemberPage === i + 1 ? 'bg-emerald-600 text-white shadow-sm' : 'bg-neutral-100 text-neutral-600 hover:bg-neutral-200'
-                  }`}
-                >
-                  {i + 1}
-                </button>
-              ))}
+              
+              <span className="font-medium text-neutral-600">
+                Page {currentMemberPage} of {totalPages}
+              </span>
+
               <button
                 onClick={() => setCurrentMemberPage(prev => Math.min(prev + 1, totalPages))}
                 disabled={currentMemberPage === totalPages}
