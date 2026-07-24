@@ -144,8 +144,6 @@ export default function Home() {
   const currentMembers = filteredMembers.slice(indexOfFirstMember, indexOfLastMember);
   const totalPages = Math.ceil(filteredMembers.length / 10);
 
-  const paginate = (pageNumber: number) => setCurrentMemberPage(pageNumber);
-
   return (
     <div className="min-h-screen bg-neutral-50 text-neutral-800 antialiased selection:bg-emerald-800 selection:text-white">
       <Toaster position="top-center" />
