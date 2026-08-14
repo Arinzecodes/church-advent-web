@@ -1,7 +1,13 @@
 import React, { useEffect, useState } from 'react';
 
 // --- Firebase Imports ---
-import { signInWithEmailAndPassword, signOut, onAuthStateChanged } from 'firebase/auth';
+import { 
+  signInWithEmailAndPassword, 
+  signOut, 
+  onAuthStateChanged,
+  setPersistence,
+  browserSessionPersistence 
+} from 'firebase/auth';
 import { collection, addDoc, onSnapshot, deleteDoc, doc, query, orderBy, serverTimestamp, setDoc } from 'firebase/firestore';
 import { auth, db } from '../firebase';
 
@@ -83,9 +89,19 @@ export default function AdminDashboard() {
   const handleLogin = async (e: React.FormEvent) => {
     e.preventDefault();
     setLoginError('');
-    try { await signInWithEmailAndPassword(auth, email, password); toast.success('Logged in successfully!'); } 
-    catch { setLoginError("Invalid email or password."); }
+    try { 
+      // Force the session to clear when the tab closes
+      await setPersistence(auth, browserSessionPersistence);
+      
+      // Proceed with normal login
+      await signInWithEmailAndPassword(auth, email, password); 
+      toast.success('Logged in successfully!'); 
+    } 
+    catch { 
+      setLoginError("Invalid email or password."); 
+    }
   };
+  
   const handleLogout = async () => { await signOut(auth); toast.success('Logged out.'); };
 
   // --- Delete Global Function ---
