@@ -36,7 +36,7 @@ export default function Home() {
   // Membership States
   const [membersData, setMembersData] = useState<any[]>([]);
   const [currentMemberPage, setCurrentMemberPage] = useState(1);
-  const [searchQuery, setSearchQuery] = useState(""); // <-- New Search State
+  const [searchQuery, setSearchQuery] = useState(""); 
 
   // --- Prayer form state ---
   const [prayerName, setPrayerName] = useState("");
@@ -44,7 +44,16 @@ export default function Home() {
   const [prayerRequest, setPrayerRequest] = useState("");
   const [isSubmittingPrayer, setIsSubmittingPrayer] = useState(false);
 
+  // --- Advert Features States ---
+  const [selectedAdvertImage, setSelectedAdvertImage] = useState<string | null>(null);
+  const [currentAdvertIndex, setCurrentAdvertIndex] = useState(0);
 
+  // --- Mobile Swipe States ---
+  const [touchStart, setTouchStart] = useState<number | null>(null);
+  const [touchEnd, setTouchEnd] = useState<number | null>(null);
+  const minSwipeDistance = 50; // Minimum distance to be considered a swipe
+
+  // Firestore Data Listener
   useEffect(() => {
     const unsubNotices = onSnapshot(
       query(collection(db, "notices"), orderBy("createdAt", "desc")),
@@ -102,6 +111,42 @@ export default function Home() {
     };
   }, []);
 
+  // Advert Auto-Slider Logic 
+  // By adding currentAdvertIndex to the dependency array, a manual swipe will reset the 3-second timer!
+  useEffect(() => {
+    if (businessesData.length > 1) {
+      const timer = setInterval(() => {
+        setCurrentAdvertIndex((prev) => (prev + 1) % businessesData.length);
+      }, 3000);
+      return () => clearInterval(timer);
+    }
+  }, [businessesData.length, currentAdvertIndex]);
+
+  // --- Mobile Swipe Handlers ---
+  const onTouchStart = (e: React.TouchEvent) => {
+    setTouchEnd(null); // Reset on new touch
+    setTouchStart(e.targetTouches[0].clientX);
+  };
+
+  const onTouchMove = (e: React.TouchEvent) => {
+    setTouchEnd(e.targetTouches[0].clientX);
+  };
+
+  const onTouchEnd = () => {
+    if (!touchStart || !touchEnd) return;
+    const distance = touchStart - touchEnd;
+    const isLeftSwipe = distance > minSwipeDistance;
+    const isRightSwipe = distance < -minSwipeDistance;
+
+    if (isLeftSwipe) {
+      // Swipe left -> go to next advert
+      setCurrentAdvertIndex((prev) => (prev + 1) % businessesData.length);
+    } else if (isRightSwipe) {
+      // Swipe right -> go to previous advert
+      setCurrentAdvertIndex((prev) => (prev - 1 + businessesData.length) % businessesData.length);
+    }
+  };
+
   const handleDownloadBulletin = () => {
     if (bulletinUrl) {
       window.open(bulletinUrl, "_blank");
@@ -133,12 +178,9 @@ export default function Home() {
   const latestWord = words[0];
 
   // --- Filtering & Pagination Logic for Members ---
-  // 1. Filter the members array based on the search query
   const filteredMembers = membersData.filter((member) => 
     member.name.toLowerCase().includes(searchQuery.toLowerCase())
   );
-
-  // 2. Paginate the *filtered* array
   const indexOfLastMember = currentMemberPage * 10;
   const indexOfFirstMember = indexOfLastMember - 10;
   const currentMembers = filteredMembers.slice(indexOfFirstMember, indexOfLastMember);
@@ -377,7 +419,6 @@ export default function Home() {
             <p className="text-neutral-500 mt-2">Connecting and celebrating our parish family.</p>
           </div>
           
-          {/* Search Bar added here */}
           <div className="flex justify-center mb-8">
             <div className="relative w-full max-w-md">
               <input
@@ -386,7 +427,7 @@ export default function Home() {
                 value={searchQuery}
                 onChange={(e) => {
                   setSearchQuery(e.target.value);
-                  setCurrentMemberPage(1); // Reset pagination on new search
+                  setCurrentMemberPage(1); 
                 }}
                 className="w-full pl-10 pr-4 py-3 border border-neutral-200 bg-neutral-50 rounded-xl focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:bg-white transition-all shadow-sm"
               />
@@ -429,7 +470,6 @@ export default function Home() {
             </table>
           </div>
 
-          {/* Pagination Controls */}
           {totalPages > 1 && (
             <div className="flex justify-center mt-8 space-x-4 items-center">
               <button
@@ -457,7 +497,7 @@ export default function Home() {
       </section>
 
       {/* Advertised Businesses */}
-      <section className="py-20 bg-neutral-100 border-b border-neutral-200">
+      <section className="py-20 bg-neutral-100 border-b border-neutral-200 overflow-hidden">
         <div className="max-w-7xl mx-auto px-6">
           <div className="text-center mb-10">
             <h2 className="text-3xl font-serif font-bold text-emerald-950">Parishioners' Businesses</h2>
@@ -466,29 +506,93 @@ export default function Home() {
             </p>
           </div>
           
-          <div className="flex flex-wrap justify-center gap-6">
-            {businessesData.length === 0 && (
-              <p className="w-full text-center text-neutral-500 text-sm">No adverts posted yet.</p>
-            )}
-            {businessesData.map((b) => (
+          {businessesData.length === 0 ? (
+            <p className="w-full text-center text-neutral-500 text-sm">No adverts posted yet.</p>
+          ) : (
+            <>
+              {/* Desktop View (Grid Layout) */}
+              <div className="hidden md:flex flex-wrap justify-center gap-6">
+                {businessesData.map((b) => (
+                  <div 
+                    key={b.id} 
+                    onClick={() => setSelectedAdvertImage(b.imageUrl)}
+                    className="w-full sm:w-64 lg:w-72 bg-white rounded-xl shadow-sm border border-neutral-200/70 overflow-hidden hover:shadow-lg transition-all group flex flex-col cursor-pointer relative"
+                  >
+                    <div className="relative overflow-hidden">
+                      <img
+                        src={b.imageUrl}
+                        alt={b.name}
+                        className="w-full h-56 lg:h-64 object-cover group-hover:scale-105 transition-transform duration-500"
+                      />
+                      {/* Hover Overlay Hint */}
+                      <div className="absolute inset-0 bg-black/0 group-hover:bg-black/20 transition-colors duration-300 flex items-center justify-center">
+                        <span className="opacity-0 group-hover:opacity-100 text-white font-medium bg-black/70 backdrop-blur-sm px-4 py-1.5 rounded-full text-sm transition-opacity duration-300">
+                          Click to expand
+                        </span>
+                      </div>
+                    </div>
+                    <div className="p-5 text-center flex flex-col flex-grow justify-center">
+                      <h4 className="font-bold text-base text-emerald-900">{b.name}</h4>
+                      {b.contact && (
+                        <p className="text-xs text-neutral-500 mt-2 font-medium">{b.contact}</p>
+                      )}
+                    </div>
+                  </div>
+                ))}
+              </div>
+
+              {/* Mobile View (Auto-Slider Layout with Swipe Controls) */}
               <div 
-                key={b.id} 
-                className="w-full sm:w-60 md:w-56 lg:w-60 bg-white rounded-xl shadow-sm border border-neutral-200/70 overflow-hidden hover:shadow-md transition-shadow group flex flex-col"
+                className="block md:hidden relative w-full max-w-sm mx-auto overflow-hidden"
+                onTouchStart={onTouchStart}
+                onTouchMove={onTouchMove}
+                onTouchEnd={onTouchEnd}
               >
-                <img
-                  src={b.imageUrl}
-                  alt={b.name}
-                  className="w-full h-36 object-cover group-hover:scale-105 transition-transform duration-500"
-                />
-                <div className="p-4 text-center flex flex-col flex-grow justify-center">
-                  <h4 className="font-bold text-sm text-emerald-900">{b.name}</h4>
-                  {b.contact && (
-                    <p className="text-xs text-neutral-500 mt-1.5 font-medium">{b.contact}</p>
-                  )}
+                <div 
+                  className="flex transition-transform duration-500 ease-in-out"
+                  style={{ transform: `translateX(-${currentAdvertIndex * 100}%)` }}
+                >
+                  {businessesData.map((b) => (
+                    <div key={b.id} className="min-w-full px-2">
+                      <div 
+                        onClick={() => setSelectedAdvertImage(b.imageUrl)}
+                        className="bg-white rounded-2xl shadow-md border border-neutral-200/70 overflow-hidden flex flex-col cursor-pointer relative"
+                      >
+                        <img
+                          src={b.imageUrl}
+                          alt={b.name}
+                          className="w-full h-64 object-cover pointer-events-none" 
+                        />
+                        {/* Mobile Overlay Hint */}
+                        <div className="absolute top-3 right-3 bg-black/70 backdrop-blur-md text-white text-xs px-3 py-1.5 rounded-full font-medium">
+                          Tap to expand
+                        </div>
+                        <div className="p-6 text-center flex flex-col flex-grow justify-center">
+                          <h4 className="font-bold text-lg text-emerald-900">{b.name}</h4>
+                          {b.contact && (
+                            <p className="text-sm text-neutral-500 mt-2 font-medium">{b.contact}</p>
+                          )}
+                        </div>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+                
+                {/* Mobile Slider Indicators */}
+                <div className="flex justify-center gap-2 mt-6">
+                  {businessesData.map((_, idx) => (
+                    <button
+                      key={idx}
+                      onClick={() => setCurrentAdvertIndex(idx)}
+                      className={`w-2 h-2 rounded-full transition-all duration-300 ${
+                        currentAdvertIndex === idx ? "bg-emerald-700 w-6" : "bg-neutral-300"
+                      }`}
+                    />
+                  ))}
                 </div>
               </div>
-            ))}
-          </div>
+            </>
+          )}
         </div>
       </section>
 
@@ -613,6 +717,34 @@ export default function Home() {
           </div>
         </div>
       </footer>
+
+      {/* Full-Screen Image Modal */}
+      {selectedAdvertImage && (
+        <div 
+          className="fixed inset-0 z-[100] flex items-center justify-center bg-black/90 p-4 backdrop-blur-sm"
+          onClick={() => setSelectedAdvertImage(null)}
+        >
+          <div 
+            className="relative max-w-4xl w-full flex justify-center animate-in fade-in zoom-in-95 duration-200" 
+            onClick={(e) => e.stopPropagation()}
+          >
+            <button 
+              onClick={() => setSelectedAdvertImage(null)} 
+              className="absolute -top-12 right-0 text-neutral-300 hover:text-white flex items-center gap-2 font-medium text-sm md:text-base transition-colors bg-white/10 hover:bg-white/20 px-4 py-2 rounded-full"
+            >
+              <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
+              </svg>
+              Close
+            </button>
+            <img 
+              src={selectedAdvertImage} 
+              alt="Full Parishioner Advert" 
+              className="max-w-full max-h-[85vh] object-contain rounded-xl shadow-2xl" 
+            />
+          </div>
+        </div>
+      )}
     </div>
   );
 }
