@@ -33,10 +33,12 @@ export default function Home() {
   const [businessesData, setBusinessesData] = useState<any[]>([]);
   const [bulletinUrl, setBulletinUrl] = useState<string | null>(null);
   
-  // Membership States
+  // Membership States (Commented out to prevent TS6133 unused variable errors)
+  /*
   const [membersData, setMembersData] = useState<any[]>([]);
   const [currentMemberPage, setCurrentMemberPage] = useState(1);
   const [searchQuery, setSearchQuery] = useState(""); 
+  */
 
   // --- Prayer form state ---
   const [prayerName, setPrayerName] = useState("");
@@ -92,10 +94,12 @@ export default function Home() {
       (snap) => setBusinessesData(snap.docs.map((d) => ({ id: d.id, ...d.data() })))
     );
 
+    /*
     const unsubMembers = onSnapshot(
       query(collection(db, "members"), orderBy("createdAt", "desc")),
       (snap) => setMembersData(snap.docs.map((d) => ({ id: d.id, ...d.data() })))
     );
+    */
 
     (async () => {
       try {
@@ -107,12 +111,11 @@ export default function Home() {
     })();
 
     return () => {
-      unsubNotices(); unsubWords(); unsubCalendar(); unsubNeeds(); unsubAccounts(); unsubBusinesses(); unsubMembers();
+      unsubNotices(); unsubWords(); unsubCalendar(); unsubNeeds(); unsubAccounts(); unsubBusinesses(); /* unsubMembers(); */
     };
   }, []);
 
   // Advert Auto-Slider Logic 
-  // By adding currentAdvertIndex to the dependency array, a manual swipe will reset the 3-second timer!
   useEffect(() => {
     if (businessesData.length > 1) {
       const timer = setInterval(() => {
@@ -124,7 +127,7 @@ export default function Home() {
 
   // --- Mobile Swipe Handlers ---
   const onTouchStart = (e: React.TouchEvent) => {
-    setTouchEnd(null); // Reset on new touch
+    setTouchEnd(null);
     setTouchStart(e.targetTouches[0].clientX);
   };
 
@@ -139,10 +142,8 @@ export default function Home() {
     const isRightSwipe = distance < -minSwipeDistance;
 
     if (isLeftSwipe) {
-      // Swipe left -> go to next advert
       setCurrentAdvertIndex((prev) => (prev + 1) % businessesData.length);
     } else if (isRightSwipe) {
-      // Swipe right -> go to previous advert
       setCurrentAdvertIndex((prev) => (prev - 1 + businessesData.length) % businessesData.length);
     }
   };
@@ -178,6 +179,7 @@ export default function Home() {
   const latestWord = words[0];
 
   // --- Filtering & Pagination Logic for Members ---
+  /*
   const filteredMembers = membersData.filter((member) => 
     member.name.toLowerCase().includes(searchQuery.toLowerCase())
   );
@@ -185,6 +187,7 @@ export default function Home() {
   const indexOfFirstMember = indexOfLastMember - 10;
   const currentMembers = filteredMembers.slice(indexOfFirstMember, indexOfLastMember);
   const totalPages = Math.ceil(filteredMembers.length / 10);
+  */
 
   return (
     <div className="min-h-screen bg-neutral-50 text-neutral-800 antialiased selection:bg-emerald-800 selection:text-white">
@@ -410,92 +413,6 @@ export default function Home() {
           </div>
         </div>
       </section>
-
-      {/* Church Membership Table 
-      <section id="membership" className="py-20 bg-white border-b border-neutral-200">
-        <div className="max-w-5xl mx-auto px-6">
-          <div className="text-center mb-8">
-            <h2 className="text-3xl font-serif font-bold text-emerald-950">Church Membership</h2>
-            <p className="text-neutral-500 mt-2">Connecting and celebrating our parish family.</p>
-          </div>
-          
-          <div className="flex justify-center mb-8">
-            <div className="relative w-full max-w-md">
-              <input
-                type="text"
-                placeholder="Search members by name..."
-                value={searchQuery}
-                onChange={(e) => {
-                  setSearchQuery(e.target.value);
-                  setCurrentMemberPage(1); 
-                }}
-                className="w-full pl-10 pr-4 py-3 border border-neutral-200 bg-neutral-50 rounded-xl focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:bg-white transition-all shadow-sm"
-              />
-              <svg 
-                className="w-5 h-5 absolute left-3 top-1/2 transform -translate-y-1/2 text-neutral-400" 
-                fill="none" 
-                stroke="currentColor" 
-                viewBox="0 0 24 24"
-              >
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
-              </svg>
-            </div>
-          </div>
-          
-          <div className="overflow-x-auto rounded-xl border border-neutral-200 shadow-sm">
-            <table className="w-full text-left border-collapse">
-              <thead>
-                <tr className="bg-emerald-900 text-white text-sm font-semibold">
-                  <th className="p-4 w-1/2">Names</th>
-                  <th className="p-4 w-1/4">Birthday</th>
-                  <th className="p-4 w-1/4">Anniversary</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-neutral-200 text-sm">
-                {currentMembers.length === 0 && (
-                  <tr>
-                    <td colSpan={3} className="p-8 text-center text-neutral-500">
-                      {searchQuery ? "No members found matching your search." : "No members listed yet."}
-                    </td>
-                  </tr>
-                )}
-                {currentMembers.map((member) => (
-                  <tr key={member.id} className="hover:bg-neutral-50 transition-colors">
-                    <td className="p-4 font-bold text-emerald-800">{member.name}</td>
-                    <td className="p-4 text-neutral-700">{member.birthday || "-"}</td>
-                    <td className="p-4 text-neutral-700">{member.anniversary || "-"}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-
-          {totalPages > 1 && (
-            <div className="flex justify-center mt-8 space-x-4 items-center">
-              <button
-                onClick={() => setCurrentMemberPage(prev => Math.max(prev - 1, 1))}
-                disabled={currentMemberPage === 1}
-                className="px-4 py-2 bg-neutral-100 text-neutral-600 font-medium rounded-lg disabled:opacity-50 hover:bg-neutral-200 transition"
-              >
-                Prev
-              </button>
-              
-              <span className="font-medium text-neutral-600">
-                Page {currentMemberPage} of {totalPages}
-              </span>
-
-              <button
-                onClick={() => setCurrentMemberPage(prev => Math.min(prev + 1, totalPages))}
-                disabled={currentMemberPage === totalPages}
-                className="px-4 py-2 bg-neutral-100 text-neutral-600 font-medium rounded-lg disabled:opacity-50 hover:bg-neutral-200 transition"
-              >
-                Next
-              </button>
-            </div>
-          )}
-        </div>
-      </section>
-      */}
 
       {/* Advertised Businesses */}
       <section className="py-20 bg-neutral-100 border-b border-neutral-200 overflow-hidden">
