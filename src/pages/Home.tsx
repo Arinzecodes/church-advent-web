@@ -213,7 +213,7 @@ export default function Home() {
             <a href="#activities" className="text-neutral-600 hover:text-emerald-900 transition">Activities</a>
             <a href="#calendar" className="text-neutral-600 hover:text-emerald-900 transition">Calendar</a>
             <a href="#needs" className="text-neutral-600 hover:text-emerald-900 transition">Giving</a>
-            <a href="#membership" className="text-neutral-600 hover:text-emerald-900 transition">Membership</a>
+            {/* <a href="#membership" className="text-neutral-600 hover:text-emerald-900 transition">Membership</a> */}
             <a href="#prayer" className="text-neutral-600 hover:text-emerald-900 transition">Prayer</a>
           </div>
 
@@ -239,7 +239,7 @@ export default function Home() {
               <a href="#activities" onClick={() => setIsMobileMenuOpen(false)} className="block px-4 py-3 text-base font-medium text-neutral-700 hover:text-emerald-900 hover:bg-emerald-50 rounded-lg">Activities</a>
               <a href="#calendar" onClick={() => setIsMobileMenuOpen(false)} className="block px-4 py-3 text-base font-medium text-neutral-700 hover:text-emerald-900 hover:bg-emerald-50 rounded-lg">Calendar</a>
               <a href="#needs" onClick={() => setIsMobileMenuOpen(false)} className="block px-4 py-3 text-base font-medium text-neutral-700 hover:text-emerald-900 hover:bg-emerald-50 rounded-lg">Giving</a>
-              <a href="#membership" onClick={() => setIsMobileMenuOpen(false)} className="block px-4 py-3 text-base font-medium text-neutral-700 hover:text-emerald-900 hover:bg-emerald-50 rounded-lg">Membership</a>
+              {/* <a href="#membership" onClick={() => setIsMobileMenuOpen(false)} className="block px-4 py-3 text-base font-medium text-neutral-700 hover:text-emerald-900 hover:bg-emerald-50 rounded-lg">Membership</a> */}
               <a href="#prayer" onClick={() => setIsMobileMenuOpen(false)} className="block px-4 py-3 text-base font-medium text-neutral-700 hover:text-emerald-900 hover:bg-emerald-50 rounded-lg">Prayer</a>
             </div>
           </div>
@@ -411,7 +411,7 @@ export default function Home() {
         </div>
       </section>
 
-      {/* Church Membership Table */}
+      {/* Church Membership Table 
       <section id="membership" className="py-20 bg-white border-b border-neutral-200">
         <div className="max-w-5xl mx-auto px-6">
           <div className="text-center mb-8">
@@ -495,6 +495,7 @@ export default function Home() {
           )}
         </div>
       </section>
+      */}
 
       {/* Advertised Businesses */}
       <section className="py-20 bg-neutral-100 border-b border-neutral-200 overflow-hidden">
